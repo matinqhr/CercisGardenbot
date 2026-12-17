@@ -28,7 +28,6 @@ function audioFromMessage(message) {
       fileId: String(audio.file_id),
       title: String(audio.title || ""),
       performer: String(audio.performer || ""),
-      fileName: String(audio.file_name || "")
     };
   }
 
@@ -47,7 +46,6 @@ function audioFromMessage(message) {
     fileId: String(document.file_id),
     title: "",
     performer: "",
-    fileName
   };
 }
 
@@ -144,8 +142,8 @@ async function createMusicShare(e, message, media) {
       try {
         await e.DB.prepare(
           "INSERT INTO music_share_links " +
-          "(share_code,media_type,file_id,caption,caption_entities,audio_title,audio_performer,file_name) " +
-          "VALUES(?,?,?,?,?,?,?,?)"
+          "(share_code,media_type,file_id,caption,caption_entities,audio_title,audio_performer) " +
+          "VALUES(?,?,?,?,?,?,?)"
         ).bind(
           code,
           media.mediaType,
@@ -153,8 +151,7 @@ async function createMusicShare(e, message, media) {
           caption,
           JSON.stringify(entities),
           media.title || null,
-          media.performer || null,
-          media.fileName || null
+          media.performer || null
         ).run();
         break;
       } catch (error) {
