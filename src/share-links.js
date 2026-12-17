@@ -127,7 +127,7 @@ async function deliverShare(e, message, payload) {
 
   // Omitting caption/text fields makes Telegram copy the original message as-is.
   const sourceChat = String(item.source_chat_id || "");
-  const fromChatId = /^-?\\d+$/.test(sourceChat) ? Number(sourceChat) : sourceChat;
+  const fromChatId = /^-?[0-9]+$/.test(sourceChat) ? Number(sourceChat) : sourceChat;
   const copied = await tg(e, "copyMessage", {
     chat_id: message.chat.id,
     from_chat_id: fromChatId,
