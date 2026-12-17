@@ -213,14 +213,20 @@ export async function handle(e, update) {
   const media = audioFromMessage(message);
   if (!media) return null;
 
-  // Preserve existing admin workflows that expect incoming media.
-  try {
-    const activeSession = await e.DB.prepare(
-      "SELECT step FROM sessions WHERE user_id=?"
-    ).bind(message.from.id).first();
-    if (activeSession?.step) return null;
-  } catch (error) {
-    console.error("[MUSIC_SHARE_SESSION_CHECK]", error);
+  // Preserve existing admin workflows that may be waiting for incoming media.
+  const sessionChecks = [
+    ["SELECT step FROM sessions WHERE user_id=?", "step"],
+    ["SELECT field FROM bot_library_ui_sessions WHERE user_id=?", "field"],
+    ["SELECT field FROM bot_start_menu_sessions WHERE user_id=?", "field"],
+    ["SELECT step FROM quiz_admin_sessions WHERE user_id=?", "step"]
+  ];
+  for (const [sql, field] of sessionChecks) {
+    try {
+      const activeSession = await e.DB.prepare(sql).bind(message.from.id).first();
+      if (activeSession?.[field]) return null;
+    } catch {
+      // Some optional admin session tables may not exist in older deployments.
+    }
   }
 
   return createMusicShare(e, message, media);
