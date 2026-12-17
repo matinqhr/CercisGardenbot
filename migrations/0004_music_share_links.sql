@@ -8,7 +8,6 @@ CREATE TABLE IF NOT EXISTS music_share_links (
   caption_entities TEXT NOT NULL DEFAULT '[]',
   audio_title TEXT,
   audio_performer TEXT,
-  file_name TEXT,
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
