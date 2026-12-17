@@ -126,9 +126,11 @@ async function deliverShare(e, message, payload) {
   }
 
   // Omitting caption/text fields makes Telegram copy the original message as-is.
+  const sourceChat = String(item.source_chat_id || "");
+  const fromChatId = /^-?\\d+$/.test(sourceChat) ? Number(sourceChat) : sourceChat;
   const copied = await tg(e, "copyMessage", {
     chat_id: message.chat.id,
-    from_chat_id: item.source_chat_id,
+    from_chat_id: fromChatId,
     message_id: Number(item.source_message_id)
   });
 
@@ -256,8 +258,8 @@ async function handleAdminMessage(e, message) {
     session = await e.DB.prepare(
       "SELECT rejected_media_group_id FROM share_link_sessions WHERE user_id=?"
     ).bind(String(message.from.id)).first();
-  } catch (error) {
-    console.error("[SHARE_LINK_SESSION_READ]", error?.message || error);
+  } catch {
+    // Until the new migration is applied, normal admin messages must keep using their old routes.
     return null;
   }
   if (!session) return null;
