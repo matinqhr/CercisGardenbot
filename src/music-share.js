@@ -213,5 +213,15 @@ export async function handle(e, update) {
   const media = audioFromMessage(message);
   if (!media) return null;
 
+  // Preserve existing admin workflows that expect incoming media.
+  try {
+    const activeSession = await e.DB.prepare(
+      "SELECT step FROM sessions WHERE user_id=?"
+    ).bind(message.from.id).first();
+    if (activeSession?.step) return null;
+  } catch (error) {
+    console.error("[MUSIC_SHARE_SESSION_CHECK]", error);
+  }
+
   return createMusicShare(e, message, media);
 }
