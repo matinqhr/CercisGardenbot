@@ -94,8 +94,7 @@ function hasCopyableContent(message) {
   const fields = [
     "animation", "audio", "document", "photo", "sticker", "video",
     "video_note", "voice", "contact", "dice", "game", "poll",
-    "venue", "location", "caption", "paid_media", "invoice",
-    "successful_payment"
+    "venue", "location", "caption"
   ];
   return fields.some(field => message?.[field] != null);
 }
