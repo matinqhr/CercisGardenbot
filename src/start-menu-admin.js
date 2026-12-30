@@ -15,7 +15,6 @@ async function openSettings(e,q){
     [{text:"📜 نام دکمهٔ فهرست پرونده‌ها",callback_data:"startmenu_edit:dossiers"}],
     [{text:"ℹ️ نام دکمهٔ دربارهٔ ربات",callback_data:"startmenu_edit:about"}],
     [{text:"📖 نام دکمهٔ راهنما",callback_data:"startmenu_edit:guide"}],
-    [{text:"🧾 محتوای دکمهٔ راهنما",callback_data:"startmenu_edit:guide_content"}],
     [{text:"👁 پیش‌نمایش منوی شروع",callback_data:"startmenu_preview",style:"success"}],
     [{text:"♻️ بازنشانی تنظیمات منو",callback_data:"startmenu_reset",style:"danger"}],
     [{text:"🔙 بازگشت به پنل مدیریت",callback_data:"panel"}]
@@ -27,7 +26,6 @@ async function openSettings(e,q){
     "📜 "+esc(s.dossiers_text)+"\n"+
     "ℹ️ "+esc(s.about_text)+"\n"+
     "📖 "+esc(s.guide_text)+"\\n"+
-    "🧾 محتوای راهنما: "+(s.guide_source_chat_id&&s.guide_source_message_id?"پیام اختصاصی ثبت‌شده":"متن پیش‌فرض")+"\\n\\n"+
     "محتوای پیام شروع: "+(s.start_source_chat_id&&s.start_source_message_id?"Rich Message اصلی ثبت‌شده":String(s.start_text||"").trim()?"متن قدیمی":"متن پیش‌فرض");
   const result=await tg(e,"editMessageText",{chat_id:q.message.chat.id,message_id:q.message.message_id,text,parse_mode:"HTML",reply_markup:{inline_keyboard:rows}});
   if(!result?.ok)console.error("[START_MENU_SETTINGS_RENDER]",result?.description||result);
@@ -107,6 +105,7 @@ export default {async fetch(req,e){
   const d=String(q.data||"");
   if(q.id)await tg(e,"answerCallbackQuery",{callback_query_id:q.id});
   if(d==="startmenu_open")return openSettings(e,q);
+  if(d==="startmenu_guide_content_open")return beginEdit(e,q,"guide_content");
   if(d.startsWith("startmenu_edit:"))return beginEdit(e,q,d.split(":")[1]);
   if(d==="startmenu_preview"){
     const result=await sendStartMenuMessage(e,q.message.chat.id,id);
