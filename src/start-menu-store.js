@@ -33,6 +33,8 @@ export async function ensureStartMenuSettings(e){
       const columns=new Set((columnsResult.results||[]).map(column=>column.name));
       if(!columns.has("start_source_chat_id"))await e.DB.prepare("ALTER TABLE bot_start_menu_settings ADD COLUMN start_source_chat_id INTEGER").run();
       if(!columns.has("start_source_message_id"))await e.DB.prepare("ALTER TABLE bot_start_menu_settings ADD COLUMN start_source_message_id INTEGER").run();
+      if(!columns.has("guide_source_chat_id"))await e.DB.prepare("ALTER TABLE bot_start_menu_settings ADD COLUMN guide_source_chat_id INTEGER").run();
+      if(!columns.has("guide_source_message_id"))await e.DB.prepare("ALTER TABLE bot_start_menu_settings ADD COLUMN guide_source_message_id INTEGER").run();
       await e.DB.prepare(`CREATE TABLE IF NOT EXISTS bot_start_menu_sessions(
         user_id INTEGER PRIMARY KEY,
         field TEXT NOT NULL,

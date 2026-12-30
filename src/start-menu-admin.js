@@ -25,7 +25,7 @@ async function openSettings(e,q){
     "📚 "+esc(s.library_text)+"\n"+
     "📜 "+esc(s.dossiers_text)+"\n"+
     "ℹ️ "+esc(s.about_text)+"\n"+
-    "📖 "+esc(s.guide_text)+"\n\n"+
+    "📖 "+esc(s.guide_text)+"\\n"+
     "محتوای پیام شروع: "+(s.start_source_chat_id&&s.start_source_message_id?"Rich Message اصلی ثبت‌شده":String(s.start_text||"").trim()?"متن قدیمی":"متن پیش‌فرض");
   const result=await tg(e,"editMessageText",{chat_id:q.message.chat.id,message_id:q.message.message_id,text,parse_mode:"HTML",reply_markup:{inline_keyboard:rows}});
   if(!result?.ok)console.error("[START_MENU_SETTINGS_RENDER]",result?.description||result);
@@ -33,11 +33,13 @@ async function openSettings(e,q){
 }
 
 async function beginEdit(e,q,field){
-  if(!["text","library","dossiers","about","guide"].includes(field))return out({ok:true});
+  if(!["text","library","dossiers","about","guide","guide_content"].includes(field))return out({ok:true});
   await e.DB.prepare("INSERT INTO bot_start_menu_sessions(user_id,field,created_at) VALUES(?,?,CURRENT_TIMESTAMP) ON CONFLICT(user_id) DO UPDATE SET field=excluded.field,created_at=CURRENT_TIMESTAMP").bind(q.from.id,field).run();
   const hint=field==="text"
     ?"یک پیام Rich Message واقعی را مستقیماً در همین گفت‌وگوی خصوصی برای ربات بفرست؛ همان پیام با متن، قالب‌بندی، عکس‌ها و ویدیوهای داخلش عیناً در منوی /start کپی می‌شود. نیازی به نوشتن HTML یا کد نیست. پیام اصلی را از این گفت‌وگو حذف نکن؛ ربات برای کپی‌کردن آن به پیام اصلی نیاز دارد. برای بازگشت به متن پیش‌فرض /reset بفرست."
-    :"عنوان جدید "+LABELS[field]+" را ارسال کن. می‌توانی یک ایموجی معمولی یا Custom Emoji در ابتدای عنوان قرار بدهی. حداکثر ۶۴ نویسه؛ برای بازگشت به عنوان پیش‌فرض /reset بفرست.";
+    :field==="guide_content"
+      ?"پیام کامل راهنمای جدید را مستقیماً در همین گفت‌وگوی خصوصی برای ربات بفرست. می‌توانی از ایموجی‌های پریمیوم (Custom Emoji)، جدول و قالب‌بندی استفاده کنی؛ ربات پیام را بازنویسی نمی‌کند و با copyMessage عین همان پیام را برای کاربران کپی می‌کند. فقط یک پیام بفرست و پیام اصلی را حذف نکن؛ برای بازگشت به راهنمای پیش‌فرض /reset بفرست."
+      :"عنوان جدید "+LABELS[field]+" را ارسال کن. می‌توانی یک ایموجی معمولی یا Custom Emoji در ابتدای عنوان قرار بدهی. حداکثر ۶۴ نویسه؛ برای بازگشت به عنوان پیش‌فرض /reset بفرست."
   return out(await tg(e,"sendMessage",{chat_id:q.message.chat.id,text:"✏️ "+hint,reply_markup:{force_reply:true,selective:true}}));
 }
 
@@ -60,6 +62,8 @@ export async function handleStartMenuMessage(e,m){
   if(trimmed==="/reset"){
     if(field==="text"){
       await e.DB.prepare("UPDATE bot_start_menu_settings SET start_text=NULL,start_entities='[]',start_source_chat_id=NULL,start_source_message_id=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=1").run();
+    }else if(field==="guide_content"){
+      await e.DB.prepare("UPDATE bot_start_menu_settings SET guide_source_chat_id=NULL,guide_source_message_id=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=1").run();
     }else{
       await e.DB.prepare("UPDATE bot_start_menu_settings SET "+field+"_text=?, "+field+"_icon_custom_emoji_id=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=1").bind(({library:"📚 کتابخانه 𝐇𝐨𝐦𝐞",dossiers:"📜 فهرست پرونده‌های ثبت‌شده",about:"ℹ️ درباره ربات",guide:"📖 راهنما"})[field]).run();
     }
@@ -74,6 +78,13 @@ export async function handleStartMenuMessage(e,m){
       return out(await tg(e,"sendMessage",{chat_id:m.chat?.id,text:"❌ لطفاً یک پیام Rich Message واقعی را مستقیماً در گفت‌وگوی خصوصی ربات ارسال کن؛ متن HTML یا پیام معمولی پذیرفته نیست."}));
     }
     await e.DB.prepare("UPDATE bot_start_menu_settings SET start_text=NULL,start_entities='[]',start_source_chat_id=?,start_source_message_id=?,updated_at=CURRENT_TIMESTAMP WHERE id=1").bind(Number(m.chat.id),Number(m.message_id)).run();
+  }else if(field==="guide_content"){
+    const isPrivate=m.chat?.type==="private";
+    const hasContent=typeof m.text==="string"||typeof m.caption==="string"||Boolean(m.rich_message)||Boolean(m.photo?.length)||Boolean(m.video)||Boolean(m.document)||Boolean(m.audio)||Boolean(m.animation)||Boolean(m.voice)||Boolean(m.video_note)||Boolean(m.sticker);
+    if(!isPrivate||!hasContent||!Number.isSafeInteger(Number(m.message_id))||Number(m.message_id)<=0||m.chat?.id==null){
+      return out(await tg(e,"sendMessage",{chat_id:m.chat?.id,text:"❌ لطفاً یک پیام محتوایی را مستقیماً در گفت‌وگوی خصوصی ربات ارسال کن؛ پیام‌های سیستمی قابل استفاده نیستند."}));
+    }
+    await e.DB.prepare("UPDATE bot_start_menu_settings SET guide_source_chat_id=?,guide_source_message_id=?,updated_at=CURRENT_TIMESTAMP WHERE id=1").bind(Number(m.chat.id),Number(m.message_id)).run();
   }else{
     const label=extractButtonLabel(m);
     const chars=Array.from(label.text).length;
@@ -94,6 +105,7 @@ export default {async fetch(req,e){
   const d=String(q.data||"");
   if(q.id)await tg(e,"answerCallbackQuery",{callback_query_id:q.id});
   if(d==="startmenu_open")return openSettings(e,q);
+  if(d==="startmenu_guide_content_open")return beginEdit(e,q,"guide_content");
   if(d.startsWith("startmenu_edit:"))return beginEdit(e,q,d.split(":")[1]);
   if(d==="startmenu_preview"){
     const result=await sendStartMenuMessage(e,q.message.chat.id,id);
@@ -101,7 +113,7 @@ export default {async fetch(req,e){
     return out(result);
   }
   if(d==="startmenu_reset"){
-    await e.DB.prepare("UPDATE bot_start_menu_settings SET start_text=NULL,start_entities='[]',start_source_chat_id=NULL,start_source_message_id=NULL,library_text='📚 کتابخانه 𝐇𝐨𝐦𝐞',library_icon_custom_emoji_id=NULL,dossiers_text='📜 فهرست پرونده‌های ثبت‌شده',dossiers_icon_custom_emoji_id=NULL,about_text='ℹ️ درباره ربات',about_icon_custom_emoji_id=NULL,guide_text='📖 راهنما',guide_icon_custom_emoji_id=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=1").run();
+    await e.DB.prepare("UPDATE bot_start_menu_settings SET start_text=NULL,start_entities='[]',start_source_chat_id=NULL,start_source_message_id=NULL,library_text='📚 کتابخانه 𝐇𝐨𝐦𝐞',library_icon_custom_emoji_id=NULL,dossiers_text='📜 فهرست پرونده‌های ثبت‌شده',dossiers_icon_custom_emoji_id=NULL,about_text='ℹ️ درباره ربات',about_icon_custom_emoji_id=NULL,guide_text='📖 راهنما',guide_icon_custom_emoji_id=NULL,guide_source_chat_id=NULL,guide_source_message_id=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=1").run();
     return openSettings(e,q);
   }
   return out({ok:true});
