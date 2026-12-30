@@ -21,7 +21,8 @@ const sections={
     description:"شخصی‌سازی بخش‌های نمایشی ربات.",
     rows:[
       [{text:"🎛 شخصی‌سازی منوی شروع",callback_data:"startmenu_open",style:"primary"}],
-      [{text:"🎨 شخصی‌سازی کتابخانه",callback_data:"libraryui_open",style:"success"}]
+      [{text:"🎨 شخصی‌سازی کتابخانه",callback_data:"libraryui_open",style:"success"}],
+      [{text:"🧾 شخصی‌سازی محتوای دکمهٔ راهنما",callback_data:"startmenu_guide_content_open"}]
     ]
   },
   growth:{
