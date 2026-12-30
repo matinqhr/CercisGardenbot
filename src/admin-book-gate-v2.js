@@ -18,7 +18,14 @@ function part(m){if(m.rich_message)return{rich_message:m.rich_message};if(m.phot
 function parts(v){try{const x=JSON.parse(v||"[]");return Array.isArray(x)?x.filter(p=>p&&(p.text||p.media_file_id||p.source_message_id||p.rich_message)):[]}catch{return[]}}
 function form(text){const f={title:"",artist:"",content_type:"",details:"",lyrics:"",description:""};let k="details";for(const raw of String(text||"").replaceAll("\r\n","\n").split("\n")){const s=raw.trim(),h=s.match(/^(🏷️?|🎹|🗂️?|📂|📋|✏️?|📝)\s*(.*)$/);if(h){k={"🏷️":"title","🏷":"title","🎹":"artist","🗂️":"content_type","🗂":"content_type","📂":"content_type","📋":"details","✏️":"lyrics","✏":"lyrics","📝":"description"}[h[1]]||k;f[k]+=(f[k]?"\n":"")+h[2].replace(/^(عنوان پست|هنرمند(?: \/ سازنده)?|نوع محتوا|اطلاعات(?: اصلی| تکمیلی)?|متن(?: یا اطلاعات تکمیلی)?|توضیحات)\s*[:：]?\s*/i,"");}else if(s)f[k]+=(f[k]?"\n":"")+s}return f}
 async function edit(e,c,mid,text,markup){return resp(e,"editMessageText",{chat_id:c,message_id:mid,text,parse_mode:"HTML",reply_markup:markup})}
-const panel={inline_keyboard:[[{text:"➕ افزودن پرونده",callback_data:"add"}],[{text:"🥒 افزودن پرونده (حالت تُرشی)",callback_data:"pickled_add"}],[{text:"🥒 آرشیو ترشی",callback_data:"pickled_archive"}],[{text:"✏️ ویرایش پرونده",callback_data:"edit"}],[{text:"🗑 حذف پرونده",callback_data:"delete"}],[{text:"📊 آمار",callback_data:"stats"}],[{text:"📢 پیام همگانی",callback_data:"broadcast"}],[{text:"🌱 از کاستی تا کمال",callback_data:"ideas"}]]};
+const panel={inline_keyboard:[
+  [{text:"📚 تنظیمات کتابخانه",callback_data:"admin_section_library"}],
+  [{text:"🎨 تنظیمات رابط کاربری",callback_data:"admin_section_ui"}],
+  [{text:"🌱 پیش به سوی کمال",callback_data:"admin_section_growth"}],
+  [{text:"🧰 قابلیت‌های کاربردی",callback_data:"admin_section_tools"}],
+  [{text:"📁 تنظیمات پرونده‌ها",callback_data:"admin_section_dossiers"}],
+  [{text:"📣 ارتباط با مخاطبین",callback_data:"admin_section_audience"}]
+]};
 const cancel=cb=>({inline_keyboard:[[{text:"❌ لغو",callback_data:cb}],[{text:"🔙 پنل مدیریت",callback_data:"panel"}]]});
 const modeKb={inline_keyboard:[[{text:"📕 کتابی",callback_data:"flash_mode_book"},{text:"🗂️ فلش‌کارتی",callback_data:"flash_mode_card"}],[{text:"❌ لغو",callback_data:"flash_admin_cancel"}]]};
 const partMenu=kind=>({inline_keyboard:[[{text:kind==="add"?"📕 ثبت پرونده":"💾 ذخیره پرونده",callback_data:kind==="add"?"book_add_commit":"book_edit_commit"}],[{text:"🗑 پاک‌کردن بخش‌های دریافت‌شده",callback_data:kind==="add"?"book_add_restart":"book_edit_restart"}],[{text:"❌ لغو",callback_data:kind==="add"?"book_add_cancel":"book_edit_cancel"}],[{text:"🔙 پنل مدیریت",callback_data:"panel"}]]});
